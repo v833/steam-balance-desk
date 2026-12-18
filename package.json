@@ -1,0 +1,19 @@
+{
+  "name": "steam-balance-desk",
+  "version": "2.2.0",
+  "description": "Steam 购游省钱与收益测算工作台，支持 CS2 饰品筛选、模拟交易与批次复盘",
+  "repository": "github:v833/steam-balance-desk",
+  "homepage": "https://github.com/v833/steam-balance-desk#readme",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "start:local": "node --env-file=.env src/server.mjs",
+    "demo": "node src/server.mjs --demo",
+    "test": "node --test test/*.test.mjs",
+    "seed": "node src/seed.mjs --reset"
+  }
+}

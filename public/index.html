@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steam Balance Desk · 个人工作台</title>
+  <link rel="icon" href="/mark.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img width="40" height="40" src="/mark.svg" alt="" />
+      <div>
+        <h1>Steam Balance Desk <span class="tag-muted" id="modeTag">个人版</span></h1>
+        <p class="subtitle" id="modeSubtitle">自用购游预算 · 仅分析行情，不代下单、不托管 Steam 凭证</p>
+      </div>
+    </div>
+    <div id="modeSwitch" role="group" aria-label="工作模式">
+      <button type="button" data-mode="savings" aria-pressed="true" disabled>购游省钱</button>
+      <button type="button" data-mode="profit" aria-pressed="false" disabled>赚钱测算</button>
+    </div>
+    <div class="topbar-right">
+      <span id="feedStatus" class="feed-status">正在读取</span>
+      <button type="button" class="btn" id="quickSyncBtn" disabled>刷新行情</button>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="工作台导航">
+    <button class="tab-btn active" aria-current="page" data-tab="lab"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v11h-7zM3 14h7v7H3zM14 18h7v3h-7z"/></svg>总览</button>
+    <button class="tab-btn" data-tab="screener"><svg viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M6 14l5-5 4 3 6-7"/></svg>选品</button>
+    <button class="tab-btn" data-tab="ledger"><svg viewBox="0 0 24 24"><path d="M5 3h15v18H5zM3 8h4m-4 8h4M10 8h6m-6 4h6"/></svg>台账</button>
+    <button class="tab-btn" data-tab="data"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 17h18M9 3v6m6 5v6"/></svg>配置</button>
+    <button class="tab-btn" data-tab="guide"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01"/></svg>指南</button>
+    <span id="deskDate"></span>
+  </nav>
+
+  <section class="kpi-strip hidden" id="kpiStrip" aria-label="行情和台账指标"></section>
+  <div id="toast" role="status" class="toast hidden"></div>
+
+  <main class="workspace">
+    <div class="alert-banner hidden" id="authWarning">请从 npm start 终端打开带 #token 的完整本机链接。重启后需重新打开。</div>
+    <section id="tab-lab" class="tab-panel active">
+      <div class="ledger-grid home-grid">
+        <article class="panel-box goal-panel">
+          <div class="goal-top">
+            <div>
+              <span class="eyebrow" id="goalTag">正在读取本机台账</span>
+              <h2 id="goalTitle">我的购游计划</h2>
+              <div id="goalAmount"></div><div id="goalCaption"></div>
+            </div>
+            <div id="goalBar" class="goal-ring"><strong id="goalPercent"></strong><span id="ringLabel">覆盖率</span></div>
+          </div>
+          <div class="lab-stats" id="goalStats"></div>
+          <p class="hint" id="goalHint"></p>
+        </article>
+        <aside class="panel-box next-panel">
+          <div class="section-head"><h2 id="stepsHeading">开始使用</h2><button class="text-btn" data-jump="guide">查看指南 →</button></div>
+          <div id="setupSteps"></div>
+        </aside>
+        <div class="pulse" aria-label="今日概况">
+          <button data-jump="data">监控饰品<b id="poolCount">—</b></button>
+          <button data-jump="screener">符合条件<b id="matchCount">—</b></button>
+          <button data-jump="screener">到期与积压<b id="dueCount">—</b></button>
+          <button data-jump="budget">本轮可用预算<b id="budgetLeft">—</b></button>
+        </div>
+        <div class="lab-main">
+          <div class="panel-box" id="paperPanel">
+            <div class="section-head"><h2>模拟交易 <span class="tag-muted">虚拟资金</span></h2><button class="btn danger small" id="paperReset">清空模拟盘</button></div>
+            <div class="lab-stats" id="paperStats"></div>
+            <div id="paperCurve"></div>
+            <div class="row-inline"><select id="paperItem" aria-label="模拟饰品"></select><button class="btn primary" id="paperBuy">按新报价模拟 1 件</button><button class="btn ghost" id="paperManual">手填价格模拟</button></div>
+            <p class="hint" id="paperNote"></p>
+            <div class="table-wrap"><table class="data-table compact"><thead><tr><th>模拟标的</th><th>买入 / 到期</th><th>成本 / 保护价</th><th>持有</th><th>模拟净额 / 操作</th></tr></thead><tbody id="paperRows"></tbody></table></div>
+          </div>
+          <div class="panel-box" id="replayPanel">
+            <div class="section-head"><h2>历史回放 · 冷却风险</h2><select id="replayItem" aria-label="回放标的"></select></div>
+            <div class="table-wrap"><table class="data-table compact"><thead><tr><th>周期</th><th>样本</th><th>中位变化</th><th>10% 分位</th><th>末 10% 均值</th><th>最差样本</th><th>达保护价</th></tr></thead><tbody id="replayRows"></tbody></table></div>
+            <p class="hint">比较完整日与 N 天后代表价。样本会重叠，缺日不补；达标比例不是成交概率。没有同期国内买价时不推算历史省钱率。</p>
+          </div>
+        </div>
+        <aside class="form-panel" id="planPanel">
+          <h2 id="planHeading">想买什么游戏？</h2>
+          <form id="planForm" class="stack-form">
+            <fieldset class="stack-form" id="savingsFields">
+            <label>游戏或愿望单<input name="game" maxlength="80" placeholder="例如：冬促愿望单" /></label>
+            <label>计划实付价（优惠后，¥）<input name="target" type="number" min="0" max="50000" step="0.01" required /></label>
+            <label>台账余额中累计已用于购游（¥）<input name="used" type="number" min="0" step="0.01" required /></label>
+            <p class="hint">仅填台账余额中已消费的部分，不含充值。尚未购游时填 0。</p>
+            </fieldset>
+            <fieldset class="stack-form hidden" id="profitFields" disabled>
+              <label>假设回款比例（%）<input name="recoveryPct" type="number" min="0" max="100" step="0.01" required /></label>
+              <div class="row-2">
+                <label>额外费率（%）<input name="feePct" type="number" min="0" max="100" step="0.01" required /></label>
+                <label>每件杂费（¥）<input name="extraPerItem" type="number" min="0" max="50000" step="0.01" required /></label>
+              </div>
+              <label>最低压力收益率（%）<input name="minRoiPct" type="number" min="0" max="1000" step="0.01" required /></label>
+              <p class="hint" id="scenarioHint" aria-live="polite"></p>
+            </fieldset>
+            <h3>模拟设置</h3>
+            <div class="row-2"><label>虚拟本金（¥）<input name="capital" type="number" min="1" max="50000" step="0.01" required /></label><label>单边滑点（%）<input name="slippage" type="number" min="0" max="20" step="0.01" required /></label></div>
+            <label class="checkbox-row"><input type="checkbox" name="auto" /> 新推荐自动模拟 1 件（默认关）</label>
+            <button type="submit" class="btn primary">保存购游计划与模拟设置</button>
+            <p class="hint" id="savingsHelp">购游目标为 0 时不按余额缺口限购。模拟设置只影响后续模拟，实际费用以 Steam 为准。</p>
+            <p class="hint hidden" id="profitHelp">按压力价格与买一价中较低的价格估算，计入买卖滑点、Steam 手续费及额外费用。保存后用于选品和后续模拟，回款比例为 0 时不推荐。Steam 余额不可直接提现。</p>
+          </form>
+          <div class="section-head" style="margin-top:20px"><h2>近 90 天推荐回测</h2><button type="button" class="btn ghost small" id="backtestBtn">运行回测</button></div>
+          <p class="hint">按已保存的本金与滑点，逐条回放当时推荐，每次一件。只用到期后的有效买一报价，不包含手动试算。仅回放当前模式的推荐，未售不计收益。</p>
+          <div class="lab-stats" id="backtestResult" aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+    <section id="tab-screener" class="tab-panel">
+      <div id="circuitBreakerBanner" class="alert-banner hidden"></div>
+      <!-- ROUTE A ACTION QUEUE -->
+      <div class="action-queue" id="actionQueue"></div>
+
+      <div class="screener-layout">
+        <aside class="param-panel">
+          <div class="panel-head">
+            <h2>策略参数</h2>
+            <span class="tag-muted" id="previewBadge">已生效</span>
+          </div>
+          <form id="strategyForm" class="param-grid">
+            <label>
+              <span>即时折扣上限 <em data-val="maxInstantDiscount"></em></span>
+              <input type="number" step="0.01" min="0.50" max="0.98" name="maxInstantDiscount" />
+            </label>
+            <label>
+              <span>14日常态折扣上限 <em data-val="maxNormalDiscount"></em></span>
+              <input type="number" step="0.01" min="0.50" max="0.98" name="maxNormalDiscount" />
+            </label>
+            <label>
+              <span>30日保守折扣上限 <em data-val="maxConservativeDiscount"></em></span>
+              <input type="number" step="0.01" min="0.50" max="0.99" name="maxConservativeDiscount" />
+            </label>
+            <label>
+              <span>冷却压力折扣上限 <em data-val="maxStressDiscount"></em></span>
+              <input type="number" step="0.01" min="0.50" max="1.05" name="maxStressDiscount" />
+            </label>
+            <label>
+              <span>冷却/持有期 H（天）</span>
+              <input type="number" step="1" min="8" max="30" name="holdDays" />
+            </label>
+            <label>
+              <span>7日最小真实日均量（成交量模式）</span>
+              <input type="number" step="5" min="1" max="500" name="minAvgVol7" />
+            </label>
+            <label>
+              <span>30日最小真实日均量（成交量模式）</span>
+              <input type="number" step="5" min="1" max="500" name="minAvgVol30" />
+            </label>
+            <label>
+              <span>Steam 最低在售深度（K线模式）</span>
+              <input type="number" step="5" min="1" max="500" name="minSteamSellCount" />
+            </label>
+            <label>
+              <span>最优国内平台最低在售（K线模式）</span>
+              <input type="number" step="5" min="1" max="500" name="minDomesticSellCount" />
+            </label>
+            <label>
+              <span>7日/30日量比下限</span>
+              <input type="number" step="0.05" min="0.10" max="1.50" name="minVolRatio7to30" />
+            </label>
+            <label>
+              <span>30日价格分位上限（%）</span>
+              <input type="number" step="1" min="20" max="100" name="maxPricePercentile30" />
+            </label>
+            <label>
+              <span>30日最大回撤上限（%）</span>
+              <input type="number" step="1" min="2" max="50" name="maxDrawdown30" />
+            </label>
+            <label>
+              <span>近7日最大跌幅上限（%）</span>
+              <input type="number" step="0.5" min="1" max="30" name="maxDrop7d" />
+            </label>
+            <label>
+              <span>大盘单日暴跌熔断阈值（%）</span>
+              <input type="number" step="0.5" min="0.5" max="20" name="maxBroadDropPct" />
+            </label>
+            <label>
+              <span>Steam 买卖价差上限（%）</span>
+              <input type="number" step="1" min="2" max="40" name="maxSpreadPct" />
+            </label>
+            <label>
+              <span>出售保护倍数（如 1.02）</span>
+              <input type="number" step="0.01" min="1.00" max="1.20" name="sellProtectionFactor" />
+            </label>
+            <label>
+              <span>单轮组合预算（元）</span>
+              <input type="number" step="1" min="0" max="50000" name="roundBudgetCny" />
+            </label>
+            <label>每日买入上限（元）<input type="number" step="1" min="0" max="50000" name="dailyBudgetCny" /></label>
+            <label>未售资金上限（元）<input type="number" step="1" min="0" max="50000" name="maxExposureCny" />
+            </label>
+          </form>
+          <div class="param-actions">
+            <button type="button" class="btn primary" id="saveStrategyBtn">保存参数</button>
+            <button type="button" class="btn ghost" id="resetStrategyBtn">恢复默认</button>
+          </div>
+          <p class="hint">修改任意阈值即时离线重算，不额外消耗 SteamDT 配额。</p>
+        </aside>
+
+        <div class="table-section">
+          <div class="toolbar">
+            <div class="filter-pills" id="decisionFilters">
+              <button class="pill active" data-filter="all">全部</button>
+              <button class="pill" data-filter="recommended">推荐 / 观察</button>
+              <button class="pill" data-filter="trap">拦截老策略陷阱</button>
+              <button class="pill" data-filter="rejected">已拦截</button>
+              <button class="pill" data-filter="insufficient_data">待补数据</button>
+            </div>
+            <input type="search" id="searchInput" class="search-input" placeholder="按中文名 / Hash Name 过滤…" />
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>饰品</th>
+                  <th class="num">最优买入 / Steam</th>
+                  <th class="num">即时 / 常态 / 保守</th>
+                  <th class="num">冷却压力</th>
+                  <th class="num">流动性(销量/深度)</th>
+                  <th class="num">保护价可达</th>
+                  <th class="num">建议可买</th>
+                  <th>结论与对照</th>
+                </tr>
+              </thead>
+              <tbody id="screenerBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LEDGER -->
+    <section id="tab-ledger" class="tab-panel">
+      <div class="ledger-grid">
+        <div class="ledger-main">
+          <div class="section-head">
+            <h2>批次复盘</h2>
+            <span class="hint">综合折扣 = 已核实总成本 ÷ 总净到账；同步暴露未售及 14/30 天积压资金占比</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>批次</th>
+                  <th class="num">笔数/件数</th>
+                  <th class="num">总投入</th>
+                  <th class="num">已售净到账</th>
+                  <th class="num">实际综合折扣</th>
+                  <th class="num">预估中位偏差</th>
+                  <th class="num">未售资金占比</th>
+                  <th class="num">14天+积压占比</th>
+                </tr>
+              </thead>
+              <tbody id="batchSummaryBody"></tbody>
+            </table>
+          </div>
+
+          <div class="section-head" style="margin-top:20px;">
+            <h2>手工买卖台账明细</h2>
+            <span class="hint">冷却期满后顶部待办会自动计算今日建议上架价并对照 1.02 保护价</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>批次 / 饰品</th>
+                  <th class="num">件数 & 总成本</th>
+                  <th class="num">买入参考 / 预估</th>
+                  <th>买入 / 可售日</th>
+                  <th>状态</th>
+                  <th class="num">净到账 / 实卖折</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="tradesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="form-panel">
+          <h2 id="tradeHeading">登记一笔人工买入</h2>
+          <form id="tradeForm" class="stack-form">
+            <label>
+              <span>批次号</span>
+              <input type="text" name="batch_name" placeholder="例如 2026-12-B2" required />
+            </label>
+            <label>
+              <span>饰品 Hash Name</span>
+              <input type="text" name="market_hash_name" list="itemHashOptions" placeholder="AK-47 | Redline (Field-Tested)" required />
+              <datalist id="itemHashOptions"></datalist>
+            </label>
+            <label>
+              <span>展示中文名</span>
+              <input type="text" name="display_name" placeholder="AK-47 | 红线 (久经沙场)" />
+            </label>
+            <div class="row-2">
+              <label>
+                <span>买入件数</span>
+                <input type="number" name="quantity" value="1" min="1" max="50" required />
+              </label>
+              <label>
+                <span>单件实付成本(¥)</span>
+                <input type="number" step="0.01" name="unit_buy_cost" required />
+              </label>
+            </div>
+            <div class="row-2">
+              <label>
+                <span>买入日期</span>
+                <input type="date" name="bought_at" required />
+              </label>
+              <label>
+                <span>可售日期（留空自动 +8 天）</span>
+                <input type="date" name="tradable_at" />
+              </label>
+            </div>
+            <label>
+              <span>买入时 Steam 参考价(¥)</span>
+              <input type="number" step="0.01" name="buy_ref_steam_price" required />
+            </label>
+            <label>
+              <span>备注</span>
+              <input type="text" name="note" placeholder="人工在 Buff/悠悠有品 下单记录…" />
+            </label>
+            <button type="submit" class="btn primary full">保存到复盘台账</button>
+          </form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 3: WATCHLIST, STEAMDT MCP & SCHEDULER -->
+    <section id="tab-data" class="tab-panel">
+      <div id="offlineNote" class="notice-box hidden">离线演示不连接行情服务、不发送通知。启动个人版请执行 <code>npm start</code>，再用终端新链接访问。</div>
+      <div class="data-grid">
+        <div class="panel-box">
+          <h2>行情与监控池</h2>
+          <p class="hint">直连你已配置的 <code>https://mcp.steamdt.com/mcp</code>（只读模式，不存任何 Steam/Buff 账号凭证；12 小时内已拉过 K 线的饰品自动复用本地缓存）。</p>
+          <div id="steamdtStatus" class="status-box"></div>
+          <details id="keySettings">
+            <summary>配置 SteamDT 只读密钥</summary>
+            <p class="hint">推荐设置环境变量 <code>STEAMDT_API_KEY</code> 后重启。此处手填的 Key 优先，保存在本机数据库及备份中，未加密。切勿输入 Steam 密码。</p>
+            <form id="steamdtForm" class="stack-form">
+              <label>MCP 地址<input type="url" readonly name="mcpUrl" value="https://mcp.steamdt.com/mcp" /></label>
+              <label>API Key<input type="password" name="apiKey" placeholder="留空不覆盖" autocomplete="off" /></label>
+              <div class="inline-actions">
+                <button type="submit" class="btn primary small">保存密钥</button>
+                <button type="button" class="btn ghost small" id="clearKeyBtn">清除本地覆盖</button>
+              </div>
+            </form>
+          </details>
+
+          <div class="inline-actions">
+            <button type="button" class="btn primary" id="loadArbitragePresetBtn">加载 16 件中腰部流通池并同步</button>
+            <button type="button" class="btn ghost" id="loadLivePresetBtn">加载 10 件热门蓝筹池</button>
+            <button type="button" class="btn ghost" id="syncSteamdtBtn">刷新当前列表实时报价</button>
+            <button type="button" class="btn danger hidden" id="resetDemoBtn">重置演示库</button>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <h3>批量导入低折候选池（配合挂刀初筛榜）</h3>
+            <p class="hint">
+              建议先到
+              <a class="link-chip" href="https://www.iflow.work/" target="_blank" rel="noreferrer">挂刀行情站 iflow.work</a>
+              <a class="link-chip" href="https://steamdt.com/" target="_blank" rel="noreferrer">SteamDT</a>
+              初筛当前低折标的，再将英文 <code>market_hash_name</code>（每行一个，支持 <code>HashName,中文名</code> 或 JSON 数组）粘贴到这里批量入池并做 60 日 K 线风控审计（单批最多 50 件）。
+            </p>
+            <textarea id="batchWatchlistInput" rows="4" placeholder="AK-47 | Nightwish (Field-Tested),AK-47 | 夜愿 (久经沙场)&#10;M4A4 | Neo-Noir (Minimal Wear)"></textarea>
+            <div class="inline-actions">
+              <button type="button" class="btn primary small" id="batchWatchlistBtn">批量入池并同步行情</button>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+            <h3>搜索并添加任意 CS2 饰品到监控池</h3>
+            <div class="row-inline">
+              <input type="text" id="steamdtSearchInput" style="flex:1;min-width:180px;" placeholder="输入中文名或英文片段，如：印花集 / 树蝰 / Redline" />
+              <button type="button" class="btn primary small" id="steamdtSearchBtn">SteamDT 搜索</button>
+            </div>
+            <div id="searchResultsBox" class="search-results hidden"></div>
+          </div>
+
+          <h3 style="margin-top:18px;">当前监控池覆盖与管理</h3>
+          <div class="table-wrap">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>饰品</th>
+                  <th>来源</th>
+                  <th class="num">历史天数</th>
+                  <th class="num">Steam在售</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="coverageBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h2>定时巡检与通知</h2>
+          <p class="hint">先手动同步，再按需开启。定时任务仅在本机服务运行时生效，使用当前工作模式。通知地址在数据库及备份中未加密，测试会发送真实消息。</p>
+          <div id="schedulerStatusBox" class="status-box"></div>
+          <form id="schedulerForm" class="stack-form">
+            <label class="checkbox-row">
+              <input type="checkbox" name="enabled" />
+              <span>启用后台定时自动巡检（遇到配额上限立即中止，绝不反复重试）</span>
+            </label>
+            <label>
+              <span>巡检间隔（分钟，最低 15 分钟以保护配额）</span>
+              <input type="number" name="intervalMinutes" min="15" max="1440" value="60" />
+            </label>
+            <label>
+              <span>飞书 / 钉钉通知地址（支持 Webhook URL 或 lark-cli://qa/user/...，留空不覆盖）</span>
+              <input type="password" name="webhookUrl" placeholder="https://open.feishu.cn/... 或 lark-cli://qa/user/ou_xxx" autocomplete="off" />
+            </label>
+            <div class="inline-actions">
+              <button type="submit" class="btn primary">保存巡检设置</button>
+              <button type="button" class="btn ghost" id="testWebhookBtn">测试通知推送</button>
+            </div>
+          </form>
+
+          <h3 style="margin-top:18px;">最近巡检记录</h3>
+          <div class="table-wrap">
+            <table class="data-table compact">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>方式</th>
+                  <th>状态</th>
+                  <th>结果摘要</th>
+                </tr>
+              </thead>
+              <tbody id="patrolRunsBody"></tbody>
+            </table>
+          </div>
+
+          <div id="importPanel" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+            <div class="section-head">
+              <h2>离线 CSV / JSON 批量导入</h2>
+              <div class="inline-actions" style="margin:0;">
+                <button type="button" class="btn ghost small" id="fillJsonSampleBtn">JSON 示例</button>
+                <button type="button" class="btn ghost small" id="fillCsvSampleBtn">CSV 示例</button>
+              </div>
+            </div>
+            <p class="hint">若有完整的带成交量历史数据，可在此导入补全 Steam 真实成交量与连续性因子。</p>
+            <div class="row-inline">
+              <select id="importFormat">
+                <option value="json">JSON 格式</option>
+                <option value="csv">CSV 格式</option>
+              </select>
+              <input type="file" id="importFileInput" accept=".json,.csv,.txt" />
+            </div>
+            <textarea id="importTextarea" rows="7" placeholder="粘贴 JSON 或 CSV 行情数据…"></textarea>
+            <div class="inline-actions">
+              <button type="button" class="btn primary small" id="runImportBtn">导入并立即重算</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GUIDE -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="guide-grid">
+        <div class="panel-box">
+          <h2>第一次使用</h2>
+          <ol class="guide-list">
+            <li><button class="text-btn" data-jump="plan">设置目标</button>　省钱模式填写计划实付价；赚钱模式填写回款假设。两套台账分开保存，未售成本共享限额。</li>
+            <li><button class="text-btn" data-jump="key">接入行情</button>　个人版设置只读 SteamDT Key 后，搜索并添加一个饰品。没有 Key 也可以<a href="#importPanel" class="text-btn" data-jump="import">导入自己的数据</a>。演示版跳过这一步。</li>
+            <li><button class="text-btn" data-jump="paper">模拟一件</button>　手填国内单价与 Steam 卖一价。默认持有 8 天，到期核对买一；挂单价不等于成交价。</li>
+            <li><button class="text-btn" data-jump="budget">检查预算</button>　先查看单轮、每日和未售上限。选品只提供参考，交易需要你自己完成。</li>
+          </ol>
+        </div>
+        <div class="panel-box">
+          <h2>为什么没有推荐？</h2>
+          <ul class="guide-list">
+            <li>个人库启动后需要重新同步。报价和大盘有效期为 15 分钟，授权或配额异常时本轮暂停推荐。</li>
+            <li>缺真实成交量、买一价、前五档卖压或完整历史时，打开<button class="text-btn" data-jump="screener">选品</button>并点击饰品查看缺项。不要用挂单量代替成交量。</li>
+            <li>购游余额充足、持仓占满额度，或赚钱模式的回款比例为 0，也会限制推荐。回测只使用记录过的推荐，演示行情不会生成真实快照。</li>
+          </ul>
+        </div>
+        <div class="panel-box">
+          <h2>从行情到台账</h2>
+          <ul class="guide-list">
+            <li><strong>Step 1（脚本全自动）</strong>：定时通过 SteamDT MCP 同步 CS2 大盘指数、各平台实时最低在售价（自动比对 BUFF / 悠悠有品 / C5）与 60 日 Steam K 线，12 小时内复用本地 K 线缓存以节约配额。</li>
+            <li><strong>Step 2（脚本全自动）</strong>：计算三档折扣、默认 8 日冷却期压力折扣、30 日分位、最大回撤、1.02 保护价可达率及同名持仓扣减，筛出「待拍板买入机会」。</li>
+            <li><strong>Step 3（人只做决定）</strong>：你收到提醒或在工作台看到推荐后，点直达链接去 BUFF/悠悠有品 人工下单，然后点「我已买入」一键记入台账。</li>
+            <li><strong>Step 4（脚本盯冷却到期）</strong>：默认按买入日 +8 天提醒，以 Steam 实际解锁时间为准。工作台自动结合当下 Steam 卖一价与 1.02 保护价给出「今日建议上架价」或「暂缓上架」建议，你人工去 Steam 挂卖，成交后录入净到账完成批次复盘。</li>
+          </ul>
+        </div>
+        <div class="panel-box">
+          <h2>账号安全边界与数据诚实原则</h2>
+          <ul class="guide-list">
+            <li><strong>零主号凭证托管</strong>：不碰 Buff 登录 Cookie，不碰 Steam 令牌 `maFile`，不自动下单/上架，降低自动化与资产泄露风险，不保证账号安全。</li>
+            <li><strong>绝不伪造缺失数据</strong>：SteamDT K 线不含 Steam 历史真实成交件数、且 Steam 平台求购价返回 0；系统诚实将其标为「K线盘口深度模式」与「求购价未知」，缺少真实成交量、买一或卖压数据时仅观察，不推送买入。</li>
+            <li><strong>配额保护不重试</strong>：遇到「开放平台拒绝了凭证」或「该接口已达到配额上限」立即中止本轮同步并报错提示，绝不死循环重试。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RIGHT DIAGNOSTIC DRAWER -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="detailDrawer" class="drawer hidden" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h2 id="drawerTitle">-</h2>
+        <p id="drawerSub" class="subtitle">-</p>
+      </div>
+      <button type="button" class="icon-btn" id="closeDrawerBtn" aria-label="关闭">✕</button>
+    </div>
+    <div id="drawerContent" class="drawer-body"></div>
+  </aside>
+
+  <!-- SELL MODAL -->
+  <div id="sellModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <h3>录入售出净到账</h3>
+      <p id="sellModalMeta" class="hint"></p>
+      <form id="sellForm" class="stack-form">
+        <input type="hidden" name="id" />
+        <label>
+          <span>售出日期</span>
+          <input type="date" name="sold_at" required />
+        </label>
+        <label>
+          <span>Steam 钱包实际净到账总金额（¥，扣完手续费后）</span>
+          <input type="number" step="0.01" min="0.01" name="actual_net_proceeds_cny" required />
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" name="is_estimated_proceeds" />
+          <span>这是按买家支付价估算的金额（尚未核对钱包真实入账）</span>
+        </label>
+        <fieldset id="cashFields" class="stack-form hidden" disabled>
+          <label class="checkbox-row"><input type="checkbox" name="settled" /> 已核实整批现金结算（非 Steam 钱包）</label>
+          <div class="row-2">
+            <label>实际收款（¥）<input type="number" step="0.01" min="0" max="100000000" name="cashReceived" required disabled /></label>
+            <label>另付费用（¥）<input type="number" step="0.01" min="0" max="100000000" name="cashExpenses" required disabled /></label>
+          </div>
+          <p class="hint">未收款先留待核实。已扣费用不要重复填；确认收款为 0 表示已结算且无回款。</p>
+        </fieldset>
+        <label>
+          <span>备注</span>
+          <input type="text" name="note" />
+        </label>
+        <div class="inline-actions">
+          <button type="submit" class="btn primary">确认已售</button>
+          <button type="button" class="btn ghost" id="cancelSellBtn">取消</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
