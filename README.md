@@ -10,7 +10,7 @@
 
 ## 快速开始
 
-安装 [Node.js](https://nodejs.org/) 22.13 或更高版本。已下载源码的用户直接在包含 `package.json` 的项目目录执行 `npm run demo`。首次从 GitHub 下载需有仓库访问权限：
+安装 [Node.js](https://nodejs.org/) 22.13 或更高版本。无需登录 GitHub，直接[下载源码 ZIP](https://github.com/v833/steam-balance-desk/archive/refs/heads/main.zip)，解压后在包含 `package.json` 的目录执行 `npm run demo`。也可以使用 Git：
 
 ```sh
 git clone https://github.com/v833/steam-balance-desk.git
@@ -44,6 +44,7 @@ npm run demo
 
 - **没有推荐也可能是正常结果。** 报价过期、真实成交量、买一价或前五档卖压缺失时，系统不会把挂单深度当成成交。点「选品」中的饰品查看具体原因。
 - **回放不等于成交。** 历史回放比较冷却期内价格变化；推荐回测只使用实际记录过的信号，空结果不会用今天的行情补造。
+- **公开反馈前请脱敏。** 提交 Issue 或 PR 时请使用演示数据，不要上传启动链接、API Key、Webhook 地址、个人台账或数据库备份。
 - **仅本机使用。** 访问范围为 `127.0.0.1`，不应将服务或数据库暴露到公网。`.env`、本地数据库、备份和日志不属于仓库。页面保存的密钥和通知地址未加密。
 
 [首次使用、SteamDT 与通知配置、备份恢复、常见问题](docs/SETUP.md) · [详细计算口径及接口](docs/REFERENCE.md) · [Steam 订户协议第 3.C 节](https://store.steampowered.com/subscriber_agreement/?l=schinese)
